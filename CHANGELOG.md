@@ -1,5 +1,22 @@
 # Changelog
 
+## [v0.0.13](https://github.com/tokuhirom/sact/compare/v0.0.12...v0.0.13) - 2026-03-10
+- Add cross-reference to sakpilot in README by @tokuhirom in https://github.com/tokuhirom/sact/pull/46
+
+## [v0.0.12](https://github.com/tokuhirom/sact/compare/v0.0.11...v0.0.12) - 2026-01-16
+- refactor(monitoring): switch to sacloud/monitoring-suite-api-go by @tokuhirom in https://github.com/tokuhirom/sact/pull/43
+
+## [v0.0.11](https://github.com/tokuhirom/sact/compare/v0.0.10...v0.0.11) - 2026-01-14
+- Add Monitoring Suite support for log and metrics storages by @tokuhirom in https://github.com/tokuhirom/sact/pull/41
+
+## [v0.0.10](https://github.com/tokuhirom/sact/compare/v0.0.9...v0.0.10) - 2026-01-14
+- Include LB details in ASG detail view by @tokuhirom in https://github.com/tokuhirom/sact/pull/39
+
+## [v0.0.9](https://github.com/tokuhirom/sact/compare/v0.0.8...v0.0.9) - 2026-01-14
+- Add AppRun Dedicated cluster list support by @tokuhirom in https://github.com/tokuhirom/sact/pull/35
+- Enhance DB detail display with missing API fields by @tokuhirom in https://github.com/tokuhirom/sact/pull/37
+- Add ASG detail view with network info and worker nodes by @tokuhirom in https://github.com/tokuhirom/sact/pull/38
+
 ## [v0.0.8](https://github.com/tokuhirom/sact/compare/v0.0.7...v0.0.8) - 2026-01-14
 - Add AutoBackup resource support by @tokuhirom in https://github.com/tokuhirom/sact/pull/27
 - Add SimpleMonitor resource support by @tokuhirom in https://github.com/tokuhirom/sact/pull/29

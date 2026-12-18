@@ -311,14 +311,17 @@ func renderDBDetail(detail *DBDetail) string {
 	b.WriteString(fmt.Sprintf("Memory:      %d GB\n", detail.MemoryGB))
 	b.WriteString(fmt.Sprintf("Disk Size:   %d GB\n", detail.DiskSizeGB))
 
-	if detail.IPAddress != "" {
-		b.WriteString(fmt.Sprintf("IP Address:  %s\n", detail.IPAddress))
-		if detail.NetworkMaskLen > 0 {
-			b.WriteString(fmt.Sprintf("Netmask:     /%d\n", detail.NetworkMaskLen))
-		}
-		if detail.DefaultRoute != "" {
-			b.WriteString(fmt.Sprintf("Gateway:     %s\n", detail.DefaultRoute))
-		}
+	if len(detail.IPAddresses) > 0 {
+		b.WriteString(fmt.Sprintf("IP Address:  %s\n", strings.Join(detail.IPAddresses, ", ")))
+	}
+	if detail.NetworkMaskLen > 0 {
+		b.WriteString(fmt.Sprintf("Netmask:     /%d\n", detail.NetworkMaskLen))
+	}
+	if detail.DefaultRoute != "" {
+		b.WriteString(fmt.Sprintf("Gateway:     %s\n", detail.DefaultRoute))
+	}
+	if detail.SwitchID != "" {
+		b.WriteString(fmt.Sprintf("Switch ID:   %s\n", detail.SwitchID))
 	}
 
 	if detail.Port > 0 {
@@ -329,12 +332,60 @@ func renderDBDetail(detail *DBDetail) string {
 		b.WriteString(fmt.Sprintf("User:        %s\n", detail.DefaultUser))
 	}
 
+	if detail.WebUI != "" {
+		b.WriteString(fmt.Sprintf("WebUI:       %s\n", detail.WebUI))
+	}
+
+	// Source Networks (allowed connections)
+	if len(detail.SourceNetworks) > 0 {
+		b.WriteString(fmt.Sprintf("\nSource Networks:\n"))
+		for _, net := range detail.SourceNetworks {
+			b.WriteString(fmt.Sprintf("  - %s\n", net))
+		}
+	}
+
+	// Backup settings
+	if detail.BackupTime != "" || detail.BackupRotate > 0 {
+		b.WriteString("\nBackup Settings:\n")
+		if detail.BackupTime != "" {
+			b.WriteString(fmt.Sprintf("  Time:      %s\n", detail.BackupTime))
+		}
+		if len(detail.BackupWeekdays) > 0 {
+			b.WriteString(fmt.Sprintf("  Weekdays:  %s\n", strings.Join(detail.BackupWeekdays, ", ")))
+		}
+		if detail.BackupRotate > 0 {
+			b.WriteString(fmt.Sprintf("  Rotate:    %d generations\n", detail.BackupRotate))
+		}
+	}
+
+	// Replication settings
+	if detail.ReplicationModel != "" {
+		b.WriteString("\nReplication:\n")
+		b.WriteString(fmt.Sprintf("  Model:     %s\n", detail.ReplicationModel))
+		if detail.ReplicationIP != "" {
+			b.WriteString(fmt.Sprintf("  IP:        %s\n", detail.ReplicationIP))
+		}
+	}
+
+	// Host info
+	if detail.HostName != "" {
+		b.WriteString(fmt.Sprintf("\nHost:        %s\n", detail.HostName))
+	}
+
+	if detail.Availability != "" {
+		b.WriteString(fmt.Sprintf("Availability: %s\n", detail.Availability))
+	}
+
 	if len(detail.Tags) > 0 {
 		b.WriteString(fmt.Sprintf("\nTags:        %s\n", strings.Join(detail.Tags, ", ")))
 	}
 
 	if detail.CreatedAt != "" {
 		b.WriteString(fmt.Sprintf("\nCreated:     %s\n", detail.CreatedAt))
+	}
+
+	if detail.ModifiedAt != "" {
+		b.WriteString(fmt.Sprintf("Modified:    %s\n", detail.ModifiedAt))
 	}
 
 	return b.String()
@@ -932,6 +983,330 @@ func renderContainerRegistryDetail(detail *ContainerRegistryDetail) string {
 	if detail.ModifiedAt != "" {
 		b.WriteString(fmt.Sprintf("Modified:      %s\n", detail.ModifiedAt))
 	}
+
+	return b.String()
+}
+
+func renderAppRunClusterDetail(detail *AppRunClusterDetail) string {
+	var b strings.Builder
+
+	b.WriteString(selectedStyle.Render(fmt.Sprintf("AppRun Cluster: %s", detail.Name)))
+	b.WriteString("\n\n")
+
+	b.WriteString(fmt.Sprintf("ID:                  %s\n", detail.ID))
+	b.WriteString(fmt.Sprintf("Service Principal:   %s\n", detail.ServicePrincipal))
+	b.WriteString(fmt.Sprintf("Let's Encrypt Email: %v\n", detail.HasLetsEncrypt))
+
+	// Display ports
+	if len(detail.Ports) > 0 {
+		b.WriteString(fmt.Sprintf("\nLoad Balancer Ports: %d\n", len(detail.Ports)))
+		for _, port := range detail.Ports {
+			b.WriteString(fmt.Sprintf("  - %d/%s\n", port.Port, port.Protocol))
+		}
+	}
+
+	// Display ASGs
+	if len(detail.AutoScalingGroups) > 0 {
+		b.WriteString(fmt.Sprintf("\nAuto Scaling Groups: %d\n", len(detail.AutoScalingGroups)))
+		for _, asg := range detail.AutoScalingGroups {
+			b.WriteString(fmt.Sprintf("  - %s (ID: %s)\n", asg.Name, asg.ID))
+		}
+	}
+
+	if detail.CreatedAt != "" {
+		b.WriteString(fmt.Sprintf("\nCreated:             %s\n", detail.CreatedAt))
+	}
+
+	return b.String()
+}
+
+func renderAppRunLBDetail(detail *AppRunLBDetail) string {
+	var b strings.Builder
+
+	b.WriteString(selectedStyle.Render(fmt.Sprintf("AppRun Load Balancer: %s", detail.Name)))
+	b.WriteString("\n\n")
+
+	b.WriteString(fmt.Sprintf("ID:            %s\n", detail.ID))
+	b.WriteString(fmt.Sprintf("Service Class: %s\n", detail.ServiceClass))
+	b.WriteString(fmt.Sprintf("Cluster ID:    %s\n", detail.ClusterID))
+	b.WriteString(fmt.Sprintf("ASG ID:        %s\n", detail.ASGID))
+
+	if detail.Deleting {
+		b.WriteString("\n** DELETING **\n")
+	}
+
+	// Display name servers
+	if len(detail.NameServers) > 0 {
+		b.WriteString(fmt.Sprintf("\nName Servers: %s\n", strings.Join(detail.NameServers, ", ")))
+	}
+
+	// Display network interfaces
+	if len(detail.Interfaces) > 0 {
+		b.WriteString(fmt.Sprintf("\nNetwork Interfaces: %d\n", len(detail.Interfaces)))
+		for _, iface := range detail.Interfaces {
+			b.WriteString(fmt.Sprintf("\n  [eth%d]\n", iface.Index))
+			b.WriteString(fmt.Sprintf("    Upstream:        %s\n", iface.Upstream))
+			if iface.VIP != "" {
+				b.WriteString(fmt.Sprintf("    VIP:             %s\n", iface.VIP))
+			}
+			if iface.DefaultGateway != "" {
+				b.WriteString(fmt.Sprintf("    Default Gateway: %s\n", iface.DefaultGateway))
+			}
+			if iface.NetmaskLen > 0 {
+				b.WriteString(fmt.Sprintf("    Netmask:         /%d\n", iface.NetmaskLen))
+			}
+			if len(iface.IPPool) > 0 {
+				b.WriteString(fmt.Sprintf("    IP Pool:         %s\n", strings.Join(iface.IPPool, ", ")))
+			}
+		}
+	}
+
+	if detail.CreatedAt != "" {
+		b.WriteString(fmt.Sprintf("\nCreated: %s\n", detail.CreatedAt))
+	}
+
+	return b.String()
+}
+
+func renderAppRunASGDetail(detail *AppRunASGDetail, workerNodes []AppRunWorkerNode) string {
+	var b strings.Builder
+
+	b.WriteString(selectedStyle.Render(fmt.Sprintf("AppRun ASG: %s", detail.Name)))
+	b.WriteString("\n\n")
+
+	b.WriteString(fmt.Sprintf("ID:            %s\n", detail.ID))
+	b.WriteString(fmt.Sprintf("Zone:          %s\n", detail.Zone))
+	b.WriteString(fmt.Sprintf("Service Class: %s\n", detail.ServiceClass))
+	b.WriteString(fmt.Sprintf("Nodes:         %d (min: %d, max: %d)\n", detail.WorkerNodeCount, detail.MinNodes, detail.MaxNodes))
+
+	if detail.Deleting {
+		b.WriteString("\n** DELETING **\n")
+	}
+
+	// Display name servers
+	if len(detail.NameServers) > 0 {
+		b.WriteString(fmt.Sprintf("\nName Servers: %s\n", strings.Join(detail.NameServers, ", ")))
+	}
+
+	// Display network interfaces
+	if len(detail.Interfaces) > 0 {
+		b.WriteString(fmt.Sprintf("\nNetwork Interfaces: %d\n", len(detail.Interfaces)))
+		for _, iface := range detail.Interfaces {
+			lbMark := ""
+			if iface.ConnectsToLB {
+				lbMark = " [LB]"
+			}
+			b.WriteString(fmt.Sprintf("\n  [eth%d]%s\n", iface.Index, lbMark))
+			b.WriteString(fmt.Sprintf("    Upstream:        %s\n", iface.Upstream))
+			if iface.DefaultGateway != "" {
+				b.WriteString(fmt.Sprintf("    Default Gateway: %s\n", iface.DefaultGateway))
+			}
+			if iface.NetmaskLen > 0 {
+				b.WriteString(fmt.Sprintf("    Netmask:         /%d\n", iface.NetmaskLen))
+			}
+			if iface.PacketFilterID != "" {
+				b.WriteString(fmt.Sprintf("    Packet Filter:   %s\n", iface.PacketFilterID))
+			}
+			if len(iface.IPPool) > 0 {
+				b.WriteString(fmt.Sprintf("    IP Pool:         %s\n", strings.Join(iface.IPPool, ", ")))
+			}
+		}
+	}
+
+	// Display worker nodes
+	if len(workerNodes) > 0 {
+		b.WriteString(fmt.Sprintf("\nWorker Nodes: %d\n", len(workerNodes)))
+		b.WriteString(fmt.Sprintf("  %-24s %-10s %-8s %-15s %s\n", "Resource ID", "Status", "Drain", "Archive", "IPs"))
+		b.WriteString(fmt.Sprintf("  %-24s %-10s %-8s %-15s %s\n", "-----------", "------", "-----", "-------", "---"))
+		for _, node := range workerNodes {
+			drainStr := "-"
+			if node.Draining {
+				drainStr = "Yes"
+			}
+			resourceID := node.ResourceID
+			if resourceID == "" {
+				resourceID = "(creating)"
+			}
+			ips := strings.Join(node.IPAddresses, ", ")
+			if ips == "" {
+				ips = "-"
+			}
+			b.WriteString(fmt.Sprintf("  %-24s %-10s %-8s %-15s %s\n",
+				resourceID,
+				node.Status,
+				drainStr,
+				node.ArchiveVersion,
+				ips))
+			if node.ErrorMessage != "" {
+				b.WriteString(fmt.Sprintf("    Error: %s\n", node.ErrorMessage))
+			}
+		}
+	}
+
+	// Display load balancers
+	if len(detail.LoadBalancers) > 0 {
+		b.WriteString(fmt.Sprintf("\n%s\n", strings.Repeat("─", 60)))
+		b.WriteString(fmt.Sprintf("Load Balancers: %d\n", len(detail.LoadBalancers)))
+
+		for _, lb := range detail.LoadBalancers {
+			b.WriteString(fmt.Sprintf("\n  [LB] %s\n", lb.Name))
+			b.WriteString(fmt.Sprintf("    ID:            %s\n", lb.ID))
+			b.WriteString(fmt.Sprintf("    Service Class: %s\n", lb.ServiceClass))
+
+			if lb.Deleting {
+				b.WriteString("    ** DELETING **\n")
+			}
+
+			// Display name servers
+			if len(lb.NameServers) > 0 {
+				b.WriteString(fmt.Sprintf("    Name Servers:  %s\n", strings.Join(lb.NameServers, ", ")))
+			}
+
+			// Display network interfaces
+			if len(lb.Interfaces) > 0 {
+				b.WriteString(fmt.Sprintf("    Network Interfaces: %d\n", len(lb.Interfaces)))
+				for _, iface := range lb.Interfaces {
+					b.WriteString(fmt.Sprintf("      [eth%d]\n", iface.Index))
+					b.WriteString(fmt.Sprintf("        Upstream:        %s\n", iface.Upstream))
+					if iface.VIP != "" {
+						b.WriteString(fmt.Sprintf("        VIP:             %s\n", iface.VIP))
+					}
+					if iface.DefaultGateway != "" {
+						b.WriteString(fmt.Sprintf("        Default Gateway: %s\n", iface.DefaultGateway))
+					}
+					if iface.NetmaskLen > 0 {
+						b.WriteString(fmt.Sprintf("        Netmask:         /%d\n", iface.NetmaskLen))
+					}
+					if len(iface.IPPool) > 0 {
+						b.WriteString(fmt.Sprintf("        IP Pool:         %s\n", strings.Join(iface.IPPool, ", ")))
+					}
+				}
+			}
+
+			if lb.CreatedAt != "" {
+				b.WriteString(fmt.Sprintf("    Created:       %s\n", lb.CreatedAt))
+			}
+		}
+	}
+
+	return b.String()
+}
+
+func renderMonitoringLogStorageDetail(detail *MonitoringLogStorageDetail) string {
+	var b strings.Builder
+
+	name := getOptString(detail.Name)
+	b.WriteString(selectedStyle.Render(fmt.Sprintf("Log Storage: %s", name)))
+	b.WriteString("\n\n")
+
+	b.WriteString(fmt.Sprintf("Resource ID: %s\n", getNilInt64AsString(detail.ResourceID)))
+	b.WriteString(fmt.Sprintf("ID:          %d\n", detail.ID))
+
+	if desc := getOptString(detail.Description); desc != "" {
+		b.WriteString(fmt.Sprintf("Description: %s\n", desc))
+	}
+
+	b.WriteString(fmt.Sprintf("Expire Days: %d\n", detail.ExpireDay.Or(0)))
+
+	if detail.IsSystem {
+		b.WriteString("System:      Yes\n")
+	}
+
+	// Endpoints
+	b.WriteString(fmt.Sprintf("\nIngester:    %s\n", detail.Endpoints.Ingester.Address))
+
+	// Usage
+	b.WriteString("\nUsage:\n")
+	b.WriteString(fmt.Sprintf("  Log Routings:      %d\n", detail.Usage.LogRoutings))
+	b.WriteString(fmt.Sprintf("  Log Measure Rules: %d\n", detail.Usage.LogMeasureRules))
+
+	// Routings
+	if len(detail.Routings) > 0 {
+		b.WriteString(fmt.Sprintf("\nRelated Routings: %d\n", len(detail.Routings)))
+		for _, r := range detail.Routings {
+			uid := r.UID.String()[:8]
+			srcID := getOptNilInt64AsString(r.ResourceID)
+			destID := getNilInt64AsString(r.LogStorage.ResourceID)
+			b.WriteString(fmt.Sprintf("  - %s (variant: %s)\n", uid, r.Variant))
+			b.WriteString(fmt.Sprintf("    Resource: %s -> LogStorage: %s\n", srcID, destID))
+		}
+	}
+
+	b.WriteString(fmt.Sprintf("\nCreated:     %s\n", detail.CreatedAt.Format("2006-01-02 15:04:05")))
+
+	return b.String()
+}
+
+func renderMonitoringMetricsStorageDetail(detail *MonitoringMetricsStorageDetail) string {
+	var b strings.Builder
+
+	name := getOptString(detail.Name)
+	b.WriteString(selectedStyle.Render(fmt.Sprintf("Metrics Storage: %s", name)))
+	b.WriteString("\n\n")
+
+	b.WriteString(fmt.Sprintf("Resource ID: %s\n", getNilInt64AsString(detail.ResourceID)))
+	b.WriteString(fmt.Sprintf("ID:          %d\n", detail.ID))
+
+	if desc := getOptString(detail.Description); desc != "" {
+		b.WriteString(fmt.Sprintf("Description: %s\n", desc))
+	}
+
+	if detail.IsSystem {
+		b.WriteString("System:      Yes\n")
+	}
+
+	// Endpoints
+	b.WriteString(fmt.Sprintf("\nEndpoint:    %s\n", detail.Endpoints.Address))
+
+	// Usage
+	b.WriteString("\nUsage:\n")
+	b.WriteString(fmt.Sprintf("  Metrics Routings:  %d\n", detail.Usage.MetricsRoutings))
+	b.WriteString(fmt.Sprintf("  Alert Rules:       %d\n", detail.Usage.AlertRules))
+	b.WriteString(fmt.Sprintf("  Log Measure Rules: %d\n", detail.Usage.LogMeasureRules))
+
+	// Routings
+	if len(detail.Routings) > 0 {
+		b.WriteString(fmt.Sprintf("\nRelated Routings: %d\n", len(detail.Routings)))
+		for _, r := range detail.Routings {
+			uid := r.UID.String()[:8]
+			srcID := getOptNilInt64AsString(r.ResourceID)
+			destID := getNilInt64AsString(r.MetricsStorage.ResourceID)
+			b.WriteString(fmt.Sprintf("  - %s (variant: %s)\n", uid, r.Variant))
+			b.WriteString(fmt.Sprintf("    Resource: %s -> MetricsStorage: %s\n", srcID, destID))
+		}
+	}
+
+	b.WriteString(fmt.Sprintf("\nCreated:     %s\n", detail.CreatedAt.Format("2006-01-02 15:04:05")))
+	b.WriteString(fmt.Sprintf("Updated:     %s\n", detail.UpdatedAt.Format("2006-01-02 15:04:05")))
+
+	return b.String()
+}
+
+func renderMonitoringTraceStorageDetail(detail *MonitoringTraceStorageDetail) string {
+	var b strings.Builder
+
+	name := getOptString(detail.Name)
+	b.WriteString(selectedStyle.Render(fmt.Sprintf("Trace Storage: %s", name)))
+	b.WriteString("\n\n")
+
+	b.WriteString(fmt.Sprintf("Resource ID: %d\n", detail.ResourceID))
+	b.WriteString(fmt.Sprintf("ID:          %d\n", detail.ID))
+
+	if desc := getOptString(detail.Description); desc != "" {
+		b.WriteString(fmt.Sprintf("Description: %s\n", desc))
+	}
+
+	b.WriteString(fmt.Sprintf("Retention:   %d days\n", detail.RetentionPeriodDays))
+
+	// Endpoints
+	b.WriteString(fmt.Sprintf("\nIngester:    %s\n", detail.Endpoints.Ingester.Address))
+
+	// Tags
+	if len(detail.Tags) > 0 {
+		b.WriteString(fmt.Sprintf("\nTags: %v\n", detail.Tags))
+	}
+
+	b.WriteString(fmt.Sprintf("\nCreated:     %s\n", detail.CreatedAt.Format("2006-01-02 15:04:05")))
 
 	return b.String()
 }
