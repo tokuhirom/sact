@@ -1,5 +1,8 @@
 # Changelog
 
+## [v0.0.15](https://github.com/tokuhirom/sact/compare/v0.0.14...v0.0.15) - 2026-12-19
+- Immutable Releases に対応したリリース手順に変更する by @tokuhirom in https://github.com/tokuhirom/sact/pull/74
+
 ## [v0.0.14](https://github.com/tokuhirom/sact/compare/v0.0.13...v0.0.14) - 2026-12-19
 - Bump golang.org/x/crypto from 0.46.0 to 0.52.0 by @dependabot[bot] in https://github.com/tokuhirom/sact/pull/50
 - Bump go.opentelemetry.io/otel from 1.39.0 to 1.41.0 by @dependabot[bot] in https://github.com/tokuhirom/sact/pull/48
