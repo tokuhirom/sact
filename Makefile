@@ -1,4 +1,4 @@
-.PHONY: build install clean test fmt vet
+.PHONY: build install clean test fmt vet screenshot
 
 BINARY_NAME=sact
 VERSION?=$(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
@@ -22,6 +22,10 @@ fmt:
 
 vet:
 	go vet ./...
+
+# Regenerate the README screenshots from demo data (no credentials needed)
+screenshot:
+	go run ./cmd/sact-screenshot -out docs/screenshots
 
 run: build
 	./${BINARY_NAME}
