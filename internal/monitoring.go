@@ -4,10 +4,12 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"os"
 	"strconv"
 
 	monitoringsuite "github.com/sacloud/monitoring-suite-api-go"
 	v1 "github.com/sacloud/monitoring-suite-api-go/apis/v1"
+	"github.com/sacloud/saclient-go"
 )
 
 // MonitoringLogStorage wraps the generated LogStorage type for TUI display
@@ -68,7 +70,7 @@ func (s MonitoringLogStorage) Title() string {
 
 func (s MonitoringLogStorage) Description() string {
 	resourceID := getNilInt64AsString(s.ResourceID)
-	return fmt.Sprintf("ID: %s | Expire: %d days | Routings: %d", resourceID, s.ExpireDay.Or(0), s.Usage.LogRoutings)
+	return fmt.Sprintf("ID: %s | Expire: %d days | Routings: %d", resourceID, s.ExpireDay, s.Usage.LogRoutings)
 }
 
 // Implement list.Item interface for MonitoringMetricsStorage
@@ -109,7 +111,7 @@ func (r MonitoringLogRouting) Title() string {
 
 func (r MonitoringLogRouting) Description() string {
 	resourceID := getOptNilInt64AsString(r.ResourceID)
-	logStorageID := getOptNilInt64AsString(r.LogStorageID)
+	logStorageID := getNilInt64AsString(r.LogStorage.ResourceID)
 	return fmt.Sprintf("ResourceID: %s -> LogStorage: %s | Variant: %s", resourceID, logStorageID, r.Variant)
 }
 
@@ -124,7 +126,7 @@ func (r MonitoringMetricsRouting) Title() string {
 
 func (r MonitoringMetricsRouting) Description() string {
 	resourceID := getOptNilInt64AsString(r.ResourceID)
-	metricsStorageID := getOptNilInt64AsString(r.MetricsStorageID)
+	metricsStorageID := getNilInt64AsString(r.MetricsStorage.ResourceID)
 	return fmt.Sprintf("ResourceID: %s -> MetricsStorage: %s | Variant: %s", resourceID, metricsStorageID, r.Variant)
 }
 
@@ -146,8 +148,13 @@ type MonitoringTraceStorageDetail struct {
 }
 
 // getMonitoringClient creates a monitoring suite API client
+// using credentials from the usacloud profile or environment variables.
 func (c *SakuraClient) getMonitoringClient() (*v1.Client, error) {
-	return monitoringsuite.NewClient()
+	var sa saclient.Client
+	if err := sa.SetEnviron(os.Environ()); err != nil {
+		return nil, fmt.Errorf("failed to load credentials for monitoring suite: %w", err)
+	}
+	return monitoringsuite.NewClient(&sa)
 }
 
 // ListMonitoringLogStorages fetches all log storages
