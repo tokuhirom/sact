@@ -7,6 +7,8 @@
 **ターミナル派のあなたへ**: このツールは TUI (Terminal User Interface) です。
 **GUI がお好みなら**: [sakpilot](https://github.com/tokuhirom/sakpilot) をどうぞ！
 
+![サーバー一覧](docs/screenshots/server-list.png)
+
 ## 構成要素
 
  * bubbletea
@@ -52,12 +54,34 @@ export SAKURACLOUD_ACCESS_TOKEN_SECRET=your_secret
 - `j`/`k` または `↑`/`↓`: カーソル移動
 - `q` または `Ctrl+C`: 終了
 
+### スクリーンショット
+
+| サーバー詳細 (`Enter`) | 検索 (`/`) |
+|---|---|
+| ![サーバー詳細](docs/screenshots/server-detail.png) | ![検索](docs/screenshots/search.png) |
+
+リソースタイプ切り替え (`t`):
+
+![リソースタイプ切り替え](docs/screenshots/resource-type.png)
+
 ### デフォルトゾーン
 
 デフォルトゾーンは usacloud プロファイルの `Zone` フィールドで設定できます。
 プロファイルの設定ファイルは `~/.usacloud/{プロファイル名}/config.json` に保存されます。
 
 デフォルトゾーンが設定されていない場合は `tk1b` が使用されます。
+
+## 開発
+
+### スクリーンショットの更新
+
+README のスクリーンショットは、デモデータで実際の TUI を描画して PNG にしたものです。API には接続しないので、クレデンシャルなしで再生成できます。画面を変更したら更新してください。
+
+```bash
+make screenshot   # docs/screenshots/*.png を再生成
+```
+
+デモデータと撮影する画面は `internal/screenshot.go` で定義しています。
 
 ## 実装方針
 
