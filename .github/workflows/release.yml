@@ -11,6 +11,13 @@ on:
   push:
     tags:
       - "v*"
+  # リリース失敗時の手動リカバリ用
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.2.3)"
+        required: true
+        type: string
 
 permissions:
   contents: write
