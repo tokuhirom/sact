@@ -36,7 +36,7 @@ var (
 			Foreground(lipgloss.Color("8")).
 			MarginTop(1)
 
-	itemStyle         = lipgloss.NewStyle().PaddingLeft(2)
+	itemStyle         = lipgloss.NewStyle().PaddingLeft(1)
 	selectedItemStyle = lipgloss.NewStyle().PaddingLeft(1).Foreground(lipgloss.Color("10"))
 	upStatusStyle     = lipgloss.NewStyle().Foreground(lipgloss.Color("10"))
 	downStatusStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("8"))
@@ -1533,54 +1533,54 @@ func (m *model) prevMatch() {
 func (m model) getTableHeader() string {
 	switch m.resourceType {
 	case ResourceTypeServer:
-		return fmt.Sprintf("  %-40s %-20s %s", "Name", "ID", "Status")
+		return fmt.Sprintf("   %-40s %-20s %s", "Name", "ID", "Status")
 	case ResourceTypeSwitch:
-		return fmt.Sprintf("  %-40s %-20s %s", "Name", "ID", "Servers")
+		return fmt.Sprintf("   %-40s %-20s %s", "Name", "ID", "Servers")
 	case ResourceTypeDNS:
-		return fmt.Sprintf("  %-40s %-20s %s", "Name", "ID", "Records")
+		return fmt.Sprintf("   %-40s %-20s %s", "Name", "ID", "Records")
 	case ResourceTypeELB:
-		return fmt.Sprintf("  %-40s %-20s %-15s %s", "Name", "ID", "VIP", "Servers")
+		return fmt.Sprintf("   %-40s %-20s %-15s %s", "Name", "ID", "VIP", "Servers")
 	case ResourceTypeGSLB:
-		return fmt.Sprintf("  %-40s %-20s %s", "Name", "ID", "FQDN")
+		return fmt.Sprintf("   %-40s %-20s %s", "Name", "ID", "FQDN")
 	case ResourceTypeDB:
-		return fmt.Sprintf("  %-40s %-20s %-10s %s", "Name", "ID", "Type", "Status")
+		return fmt.Sprintf("   %-40s %-20s %-10s %s", "Name", "ID", "Type", "Status")
 	case ResourceTypeDisk:
-		return fmt.Sprintf("  %-40s %-20s %6s %-10s %s", "Name", "ID", "Size", "Connection", "Server")
+		return fmt.Sprintf("   %-40s %-20s %6s %-10s %s", "Name", "ID", "Size", "Connection", "Server")
 	case ResourceTypeArchive:
-		return fmt.Sprintf("  %-40s %-20s %6s %-10s %s", "Name", "ID", "Size", "Scope", "Availability")
+		return fmt.Sprintf("   %-40s %-20s %6s %-10s %s", "Name", "ID", "Size", "Scope", "Availability")
 	case ResourceTypeInternet:
-		return fmt.Sprintf("  %-40s %-20s %10s %s", "Name", "ID", "Bandwidth", "Switch ID")
+		return fmt.Sprintf("   %-40s %-20s %10s %s", "Name", "ID", "Bandwidth", "Switch ID")
 	case ResourceTypeVPCRouter:
-		return fmt.Sprintf("  %-40s %-20s %-10s %-8s %s", "Name", "ID", "Plan", "Version", "Status")
+		return fmt.Sprintf("   %-40s %-20s %-10s %-8s %s", "Name", "ID", "Plan", "Version", "Status")
 	case ResourceTypePacketFilter:
-		return fmt.Sprintf("  %-40s %-20s %s", "Name", "ID", "Rules")
+		return fmt.Sprintf("   %-40s %-20s %s", "Name", "ID", "Rules")
 	case ResourceTypeLoadBalancer:
-		return fmt.Sprintf("  %-40s %-20s %s  %s", "Name", "ID", "VIPs", "Status")
+		return fmt.Sprintf("   %-40s %-20s %s  %s", "Name", "ID", "VIPs", "Status")
 	case ResourceTypeNFS:
-		return fmt.Sprintf("  %-40s %-20s %-15s %s", "Name", "ID", "Switch", "Status")
+		return fmt.Sprintf("   %-40s %-20s %-15s %s", "Name", "ID", "Switch", "Status")
 	case ResourceTypeSSHKey:
-		return fmt.Sprintf("  %-40s %-20s %s", "Name", "ID", "Fingerprint")
+		return fmt.Sprintf("   %-40s %-20s %s", "Name", "ID", "Fingerprint")
 	case ResourceTypeAutoBackup:
-		return fmt.Sprintf("  %-40s %-20s %s  %s", "Name", "ID", "Max", "Weekdays")
+		return fmt.Sprintf("   %-40s %-20s %s  %s", "Name", "ID", "Max", "Weekdays")
 	case ResourceTypeSimpleMonitor:
-		return fmt.Sprintf("  %-40s %-20s %-10s %s", "Name", "ID", "Protocol", "Enabled")
+		return fmt.Sprintf("   %-40s %-20s %-10s %s", "Name", "ID", "Protocol", "Enabled")
 	case ResourceTypeBridge:
-		return fmt.Sprintf("  %-40s %-20s %-10s %s", "Name", "ID", "Region", "Switches")
+		return fmt.Sprintf("   %-40s %-20s %-10s %s", "Name", "ID", "Region", "Switches")
 	case ResourceTypeContainerRegistry:
-		return fmt.Sprintf("  %-40s %-20s %-12s %s", "Name", "ID", "AccessLevel", "Users")
+		return fmt.Sprintf("   %-40s %-20s %-12s %s", "Name", "ID", "AccessLevel", "Users")
 	case ResourceTypeAppRunDedicated:
 		switch m.appRunDrilldownLevel {
 		case 0:
-			return fmt.Sprintf("  %-40s %-36s %s", "Name", "ID", "Created")
+			return fmt.Sprintf("   %-40s %-36s %s", "Name", "ID", "Created")
 		case 1:
 			return "  [ASG] + [Applications]"
 		case 2:
 			if m.appRunSelectedAppID != "" {
 				// Version list
-				return fmt.Sprintf("  %-8s %5s  %s", "Version", "Nodes", "Image")
+				return fmt.Sprintf("   %-8s %5s  %s", "Version", "Nodes", "Image")
 			}
 			// LB list
-			return fmt.Sprintf("  %-40s %-36s %s", "Name", "ID", "ServiceClass")
+			return fmt.Sprintf("   %-40s %-36s %s", "Name", "ID", "ServiceClass")
 		}
 		return ""
 	default:
