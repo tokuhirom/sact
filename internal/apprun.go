@@ -7,9 +7,12 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-
-	apprun "github.com/tokuhirom/sact/pkg/openapi/apprun_dedicated"
+	apprun "github.com/sacloud/sacloud-sdk-go/api/apprun-dedicated"
+	v1 "github.com/sacloud/sacloud-sdk-go/api/apprun-dedicated/apis/v1"
 )
+
+// appRunPageSize is the maximum page size the API accepts.
+const appRunPageSize = 30
 
 // AppRunCluster represents an AppRun Dedicated cluster resource
 type AppRunCluster struct {
@@ -167,7 +170,7 @@ func (c AppRunCluster) Title() string {
 }
 
 func (c AppRunCluster) Description() string {
-	return fmt.Sprintf("ASG: %d | Created: %s", c.ASGCount, c.CreatedAt)
+	return fmt.Sprintf("Created: %s", c.CreatedAt)
 }
 
 // Implement list.Item interface for AppRunASG
@@ -226,6 +229,67 @@ func (v AppRunVersion) Description() string {
 	return fmt.Sprintf("Nodes: %d | %s", v.ActiveNodeCount, v.Image)
 }
 
+// formatAppRunTime formats an API timestamp (UNIX seconds) for display; zero
+// (an unset field) is shown as an empty string.
+func formatAppRunTime(unix int) string {
+	if unix <= 0 {
+		return ""
+	}
+	return time.Unix(int64(unix), 0).Format("2006-01-02 15:04:05")
+}
+
+func parseClusterID(s string) (v1.ClusterID, error) {
+	u, err := uuid.Parse(s)
+	if err != nil {
+		return v1.ClusterID{}, fmt.Errorf("invalid cluster ID: %w", err)
+	}
+	return v1.ClusterID(u), nil
+}
+
+func parseASGID(s string) (v1.AutoScalingGroupID, error) {
+	u, err := uuid.Parse(s)
+	if err != nil {
+		return v1.AutoScalingGroupID{}, fmt.Errorf("invalid ASG ID: %w", err)
+	}
+	return v1.AutoScalingGroupID(u), nil
+}
+
+func ipRanges(pool []v1.IpRange) []string {
+	out := make([]string, len(pool))
+	for i, ip := range pool {
+		out[i] = fmt.Sprintf("%s-%s", string(ip.Start), string(ip.End))
+	}
+	return out
+}
+
+func ipv4Strings(ns []v1.Ipv4) []string {
+	out := make([]string, len(ns))
+	for i, n := range ns {
+		out[i] = string(n)
+	}
+	return out
+}
+
+func derefOr[T any](p *T, def T) T {
+	if p == nil {
+		return def
+	}
+	return *p
+}
+
+func toAppRunASG(asg v1.ReadAutoScalingGroup, clusterID string) AppRunASG {
+	return AppRunASG{
+		ID:              uuid.UUID(asg.AutoScalingGroupID).String(),
+		Name:            asg.Name,
+		Zone:            asg.Zone,
+		MinNodes:        asg.MinNodes,
+		MaxNodes:        asg.MaxNodes,
+		WorkerNodeCount: asg.WorkerNodeCount,
+		ServiceClass:    asg.WorkerServiceClassPath,
+		ClusterID:       clusterID,
+	}
+}
+
 // ListAppRunClusters fetches all AppRun Dedicated clusters
 func (c *SakuraClient) ListAppRunClusters(ctx context.Context) ([]AppRunCluster, error) {
 	slog.Info("Fetching AppRun Dedicated clusters")
@@ -236,41 +300,26 @@ func (c *SakuraClient) ListAppRunClusters(ctx context.Context) ([]AppRunCluster,
 		return nil, err
 	}
 
+	op := apprun.NewClusterOp(client)
 	var allClusters []AppRunCluster
-	var cursor apprun.OptClusterID
-
+	var cursor *v1.ClusterID
 	for {
-		params := apprun.ListClustersParams{
-			MaxItems: 30, // API limit is 30
-			Cursor:   cursor,
-		}
-
-		resp, err := client.ListClusters(ctx, params)
+		clusters, next, err := op.List(ctx, appRunPageSize, cursor)
 		if err != nil {
 			slog.Error("Failed to fetch AppRun clusters", slog.Any("error", err))
 			return nil, err
 		}
-
-		for _, cluster := range resp.Clusters {
-			createdAt := ""
-			if cluster.Created > 0 {
-				createdAt = time.Unix(int64(cluster.Created), 0).Format("2006-01-02 15:04:05")
-			}
-
+		for _, cluster := range clusters {
 			allClusters = append(allClusters, AppRunCluster{
-				ID:               uuid.UUID(cluster.ClusterID).String(),
-				Name:             cluster.Name,
-				ASGCount:         len(cluster.AutoScalingGroups),
-				HasLetsEncrypt:   cluster.HasLetsEncryptEmail,
-				ServicePrincipal: cluster.ServicePrincipalID,
-				CreatedAt:        createdAt,
+				ID:        uuid.UUID(cluster.ClusterID).String(),
+				Name:      cluster.Name,
+				CreatedAt: formatAppRunTime(cluster.Created),
 			})
 		}
-
-		if !resp.NextCursor.Set {
+		if next == nil {
 			break
 		}
-		cursor = resp.NextCursor
+		cursor = next
 	}
 
 	slog.Info("Successfully fetched AppRun clusters", slog.Int("count", len(allClusters)))
@@ -287,30 +336,17 @@ func (c *SakuraClient) GetAppRunClusterDetail(ctx context.Context, clusterID str
 		return nil, err
 	}
 
-	parsed, err := uuid.Parse(clusterID)
+	id, err := parseClusterID(clusterID)
 	if err != nil {
-		slog.Error("Invalid cluster ID", slog.String("clusterID", clusterID), slog.Any("error", err))
-		return nil, fmt.Errorf("invalid cluster ID: %w", err)
+		return nil, err
 	}
 
-	params := apprun.GetClusterParams{
-		ClusterID: apprun.ClusterID(parsed),
-	}
-
-	resp, err := client.GetCluster(ctx, params)
+	cluster, err := apprun.NewClusterOp(client).Read(ctx, id)
 	if err != nil {
 		slog.Error("Failed to fetch AppRun cluster detail", slog.String("clusterID", clusterID), slog.Any("error", err))
 		return nil, err
 	}
 
-	cluster := resp.Cluster
-
-	createdAt := ""
-	if cluster.Created > 0 {
-		createdAt = time.Unix(int64(cluster.Created), 0).Format("2006-01-02 15:04:05")
-	}
-
-	// Convert ports
 	ports := make([]AppRunPort, 0, len(cluster.Ports))
 	for _, p := range cluster.Ports {
 		ports = append(ports, AppRunPort{
@@ -319,23 +355,20 @@ func (c *SakuraClient) GetAppRunClusterDetail(ctx context.Context, clusterID str
 		})
 	}
 
-	// Convert ASGs
-	asgs := make([]AppRunASG, 0, len(cluster.AutoScalingGroups))
-	for _, asg := range cluster.AutoScalingGroups {
-		asgs = append(asgs, AppRunASG{
-			ID:   uuid.UUID(asg.AutoScalingGroupID).String(),
-			Name: asg.Name,
-		})
+	// The cluster itself no longer carries its ASGs; list them separately.
+	asgs, err := c.ListAppRunASGs(ctx, clusterID)
+	if err != nil {
+		return nil, err
 	}
 
 	detail := &AppRunClusterDetail{
 		AppRunCluster: AppRunCluster{
 			ID:               uuid.UUID(cluster.ClusterID).String(),
 			Name:             cluster.Name,
-			ASGCount:         len(cluster.AutoScalingGroups),
+			ASGCount:         len(asgs),
 			HasLetsEncrypt:   cluster.HasLetsEncryptEmail,
 			ServicePrincipal: cluster.ServicePrincipalID,
-			CreatedAt:        createdAt,
+			CreatedAt:        formatAppRunTime(cluster.Created),
 		},
 		Ports:             ports,
 		AutoScalingGroups: asgs,
@@ -355,44 +388,27 @@ func (c *SakuraClient) ListAppRunASGs(ctx context.Context, clusterID string) ([]
 		return nil, err
 	}
 
-	parsed, err := uuid.Parse(clusterID)
+	cid, err := parseClusterID(clusterID)
 	if err != nil {
-		return nil, fmt.Errorf("invalid cluster ID: %w", err)
+		return nil, err
 	}
 
+	op := apprun.NewAutoScalingGroupOp(client, cid)
 	var allASGs []AppRunASG
-	var cursor apprun.OptAutoScalingGroupID
-
+	var cursor *v1.AutoScalingGroupID
 	for {
-		params := apprun.ListAutoScalingGroupsParams{
-			ClusterID: apprun.ClusterID(parsed),
-			MaxItems:  30,
-			Cursor:    cursor,
-		}
-
-		resp, err := client.ListAutoScalingGroups(ctx, params)
+		asgs, next, err := op.List(ctx, appRunPageSize, cursor)
 		if err != nil {
 			slog.Error("Failed to fetch AppRun ASGs", slog.Any("error", err))
 			return nil, err
 		}
-
-		for _, asg := range resp.AutoScalingGroups {
-			allASGs = append(allASGs, AppRunASG{
-				ID:              uuid.UUID(asg.AutoScalingGroupID).String(),
-				Name:            asg.Name,
-				Zone:            asg.Zone,
-				MinNodes:        asg.MinNodes,
-				MaxNodes:        asg.MaxNodes,
-				WorkerNodeCount: asg.WorkerNodeCount,
-				ServiceClass:    asg.WorkerServiceClassPath,
-				ClusterID:       clusterID,
-			})
+		for _, asg := range asgs {
+			allASGs = append(allASGs, toAppRunASG(asg, clusterID))
 		}
-
-		if !resp.NextCursor.Set {
+		if next == nil {
 			break
 		}
-		cursor = resp.NextCursor
+		cursor = next
 	}
 
 	slog.Info("Successfully fetched AppRun ASGs", slog.Int("count", len(allASGs)))
@@ -409,63 +425,31 @@ func (c *SakuraClient) GetAppRunASGDetail(ctx context.Context, clusterID, asgID 
 		return nil, err
 	}
 
-	parsedCluster, err := uuid.Parse(clusterID)
+	cid, err := parseClusterID(clusterID)
 	if err != nil {
-		return nil, fmt.Errorf("invalid cluster ID: %w", err)
+		return nil, err
 	}
-	parsedASG, err := uuid.Parse(asgID)
+	aid, err := parseASGID(asgID)
 	if err != nil {
-		return nil, fmt.Errorf("invalid ASG ID: %w", err)
+		return nil, err
 	}
 
-	params := apprun.GetAutoScalingGroupParams{
-		ClusterID:          apprun.ClusterID(parsedCluster),
-		AutoScalingGroupID: apprun.AutoScalingGroupID(parsedASG),
-	}
-
-	resp, err := client.GetAutoScalingGroup(ctx, params)
+	asg, err := apprun.NewAutoScalingGroupOp(client, cid).Read(ctx, aid)
 	if err != nil {
 		slog.Error("Failed to fetch AppRun ASG detail", slog.String("asgID", asgID), slog.Any("error", err))
 		return nil, err
 	}
 
-	asg := resp.AutoScalingGroup
-
-	// Convert name servers
-	nameServers := make([]string, len(asg.NameServers))
-	for i, ns := range asg.NameServers {
-		nameServers[i] = string(ns)
-	}
-
-	// Convert interfaces
 	interfaces := make([]AppRunASGInterface, len(asg.Interfaces))
 	for i, iface := range asg.Interfaces {
-		ipPool := make([]string, len(iface.IpPool))
-		for j, ip := range iface.IpPool {
-			ipPool[j] = fmt.Sprintf("%s-%s", string(ip.Start), string(ip.End))
-		}
-
-		netmaskLen := int16(0)
-		if iface.NetmaskLen.Set {
-			netmaskLen = iface.NetmaskLen.Value
-		}
-		defaultGateway := ""
-		if iface.DefaultGateway.Set {
-			defaultGateway = iface.DefaultGateway.Value
-		}
-		packetFilterID := ""
-		if iface.PacketFilterID.Set {
-			packetFilterID = iface.PacketFilterID.Value
-		}
-
 		interfaces[i] = AppRunASGInterface{
 			Index:          iface.InterfaceIndex,
 			Upstream:       iface.Upstream,
-			NetmaskLen:     netmaskLen,
-			DefaultGateway: defaultGateway,
-			PacketFilterID: packetFilterID,
+			NetmaskLen:     derefOr(iface.NetmaskLen, 0),
+			DefaultGateway: derefOr(iface.DefaultGateway, ""),
+			PacketFilterID: derefOr(iface.PacketFilterID, ""),
 			ConnectsToLB:   iface.ConnectsToLB,
-			IPPool:         ipPool,
+			IPPool:         ipRanges(iface.IpPool),
 		}
 	}
 
@@ -476,11 +460,11 @@ func (c *SakuraClient) GetAppRunASGDetail(ctx context.Context, clusterID, asgID 
 			Zone:            asg.Zone,
 			MinNodes:        asg.MinNodes,
 			MaxNodes:        asg.MaxNodes,
-			WorkerNodeCount: asg.WorkerNodeCount,
+			WorkerNodeCount: asg.CurrentNodes,
 			ServiceClass:    asg.WorkerServiceClassPath,
 			ClusterID:       clusterID,
 		},
-		NameServers: nameServers,
+		NameServers: ipv4Strings(asg.NameServers),
 		Interfaces:  interfaces,
 		Deleting:    asg.Deleting,
 	}
@@ -499,39 +483,25 @@ func (c *SakuraClient) ListAppRunWorkerNodes(ctx context.Context, clusterID, asg
 		return nil, err
 	}
 
-	parsedCluster, err := uuid.Parse(clusterID)
+	cid, err := parseClusterID(clusterID)
 	if err != nil {
-		return nil, fmt.Errorf("invalid cluster ID: %w", err)
+		return nil, err
 	}
-	parsedASG, err := uuid.Parse(asgID)
+	aid, err := parseASGID(asgID)
 	if err != nil {
-		return nil, fmt.Errorf("invalid ASG ID: %w", err)
+		return nil, err
 	}
 
+	op := apprun.NewWorkerNodeOp(client, cid, aid)
 	var allNodes []AppRunWorkerNode
-	var cursor apprun.OptWorkerNodeID
-
+	var cursor *v1.WorkerNodeID
 	for {
-		params := apprun.ListWorkerNodesParams{
-			ClusterID:          apprun.ClusterID(parsedCluster),
-			AutoScalingGroupID: apprun.AutoScalingGroupID(parsedASG),
-			MaxItems:           30,
-			Cursor:             cursor,
-		}
-
-		resp, err := client.ListWorkerNodes(ctx, params)
+		nodes, next, err := op.List(ctx, appRunPageSize, cursor)
 		if err != nil {
 			slog.Error("Failed to fetch AppRun Worker Nodes", slog.Any("error", err))
 			return nil, err
 		}
-
-		for _, node := range resp.WorkerNodes {
-			createdAt := ""
-			if node.Created > 0 {
-				createdAt = time.Unix(int64(node.Created), 0).Format("2006-01-02 15:04:05")
-			}
-
-			// Extract IP addresses from network interfaces
+		for _, node := range nodes {
 			var ipAddresses []string
 			for _, iface := range node.NetworkInterfaces {
 				for _, addr := range iface.Addresses {
@@ -544,34 +514,23 @@ func (c *SakuraClient) ListAppRunWorkerNodes(ctx context.Context, clusterID, asg
 				resourceID = node.ResourceID.Value
 			}
 
-			errorMsg := ""
-			if node.CreateErrorMessage.Set {
-				errorMsg = node.CreateErrorMessage.Value
-			}
-
-			archiveVersion := ""
-			if node.ArchiveVersion.Set {
-				archiveVersion = node.ArchiveVersion.Value
-			}
-
 			allNodes = append(allNodes, AppRunWorkerNode{
 				ID:             uuid.UUID(node.WorkerNodeID).String(),
 				ResourceID:     resourceID,
 				Status:         string(node.Status),
 				Draining:       node.Draining,
-				ArchiveVersion: archiveVersion,
-				CreatedAt:      createdAt,
-				ErrorMessage:   errorMsg,
+				ArchiveVersion: node.ArchiveVersion.Or(""),
+				CreatedAt:      formatAppRunTime(node.Created),
+				ErrorMessage:   node.CreateErrorMessage.Or(""),
 				IPAddresses:    ipAddresses,
 				ClusterID:      clusterID,
 				ASGID:          asgID,
 			})
 		}
-
-		if !resp.NextCursor.Set {
+		if next == nil {
 			break
 		}
-		cursor = resp.NextCursor
+		cursor = next
 	}
 
 	slog.Info("Successfully fetched AppRun Worker Nodes", slog.Int("count", len(allNodes)))
@@ -588,52 +547,38 @@ func (c *SakuraClient) ListAppRunLBs(ctx context.Context, clusterID, asgID strin
 		return nil, err
 	}
 
-	parsedCluster, err := uuid.Parse(clusterID)
+	cid, err := parseClusterID(clusterID)
 	if err != nil {
-		return nil, fmt.Errorf("invalid cluster ID: %w", err)
+		return nil, err
+	}
+	aid, err := parseASGID(asgID)
+	if err != nil {
+		return nil, err
 	}
 
-	parsedASG, err := uuid.Parse(asgID)
-	if err != nil {
-		return nil, fmt.Errorf("invalid ASG ID: %w", err)
-	}
-
+	op := apprun.NewLoadBalancerOp(client, cid, aid)
 	var allLBs []AppRunLB
-	var cursor apprun.OptLoadBalancerID
-
+	var cursor *v1.LoadBalancerID
 	for {
-		params := apprun.ListLoadBalancersParams{
-			ClusterID:          apprun.ClusterID(parsedCluster),
-			AutoScalingGroupID: apprun.AutoScalingGroupID(parsedASG),
-			MaxItems:           30,
-			Cursor:             cursor,
-		}
-
-		resp, err := client.ListLoadBalancers(ctx, params)
+		lbs, next, err := op.List(ctx, appRunPageSize, cursor)
 		if err != nil {
 			slog.Error("Failed to fetch AppRun LBs", slog.Any("error", err))
 			return nil, err
 		}
-
-		for _, lb := range resp.LoadBalancers {
-			createdAt := ""
-			if lb.Created > 0 {
-				createdAt = time.Unix(int64(lb.Created), 0).Format("2006-01-02 15:04:05")
-			}
+		for _, lb := range lbs {
 			allLBs = append(allLBs, AppRunLB{
 				ID:           uuid.UUID(lb.LoadBalancerID).String(),
 				Name:         lb.Name,
 				ServiceClass: lb.ServiceClassPath,
-				CreatedAt:    createdAt,
+				CreatedAt:    formatAppRunTime(lb.Created),
 				ClusterID:    clusterID,
 				ASGID:        asgID,
 			})
 		}
-
-		if !resp.NextCursor.Set {
+		if next == nil {
 			break
 		}
-		cursor = resp.NextCursor
+		cursor = next
 	}
 
 	slog.Info("Successfully fetched AppRun LBs", slog.Int("count", len(allLBs)))
@@ -650,31 +595,29 @@ func (c *SakuraClient) ListAppRunApplications(ctx context.Context, clusterID str
 		return nil, err
 	}
 
-	parsed, err := uuid.Parse(clusterID)
+	cid, err := parseClusterID(clusterID)
 	if err != nil {
-		return nil, fmt.Errorf("invalid cluster ID: %w", err)
+		return nil, err
 	}
 
+	// The SDK's ApplicationOp.List has no cluster filter, so use the
+	// generated client directly to keep filtering on the server side.
 	var allApps []AppRunApplication
-	var cursor apprun.OptString
-
+	var cursor v1.OptApplicationID
 	for {
-		params := apprun.ListApplicationsParams{
-			ClusterID: apprun.OptClusterID{Value: apprun.ClusterID(parsed), Set: true},
-			MaxItems:  30,
+		resp, err := client.ListApplications(ctx, v1.ListApplicationsParams{
+			ClusterID: v1.NewOptClusterID(cid),
+			MaxItems:  appRunPageSize,
 			Cursor:    cursor,
-		}
-
-		resp, err := client.ListApplications(ctx, params)
+		})
 		if err != nil {
 			slog.Error("Failed to fetch AppRun Applications", slog.Any("error", err))
 			return nil, err
 		}
-
 		for _, app := range resp.Applications {
 			activeVersion := int32(0)
 			if !app.ActiveVersion.Null {
-				activeVersion = app.ActiveVersion.Value
+				activeVersion = int32(app.ActiveVersion.Value)
 			}
 			desiredCount := int32(0)
 			if !app.DesiredCount.Null {
@@ -689,8 +632,7 @@ func (c *SakuraClient) ListAppRunApplications(ctx context.Context, clusterID str
 				DesiredCount:  desiredCount,
 			})
 		}
-
-		if resp.NextCursor.Value == "" {
+		if !resp.NextCursor.Set {
 			break
 		}
 		cursor = resp.NextCursor
@@ -715,42 +657,30 @@ func (c *SakuraClient) ListAppRunVersions(ctx context.Context, applicationID, cl
 		return nil, fmt.Errorf("invalid application ID: %w", err)
 	}
 
+	op := apprun.NewVersionOp(client, v1.ApplicationID(parsed))
 	var allVersions []AppRunVersion
-	var cursor apprun.OptApplicationVersionNumber
-
+	var cursor *v1.ApplicationVersionNumber
 	for {
-		params := apprun.ListApplicationVersionsParams{
-			ApplicationID: apprun.ApplicationID(parsed),
-			MaxItems:      30,
-			Cursor:        cursor,
-		}
-
-		resp, err := client.ListApplicationVersions(ctx, params)
+		versions, next, err := op.List(ctx, appRunPageSize, cursor)
 		if err != nil {
 			slog.Error("Failed to fetch AppRun Versions", slog.Any("error", err))
 			return nil, err
 		}
-
-		for _, ver := range resp.Versions {
-			createdAt := ""
-			if ver.Created > 0 {
-				createdAt = time.Unix(int64(ver.Created), 0).Format("2006-01-02 15:04:05")
-			}
+		for _, ver := range versions {
 			allVersions = append(allVersions, AppRunVersion{
 				Version:         int32(ver.Version),
 				Image:           ver.Image,
 				ActiveNodeCount: ver.ActiveNodeCount,
-				CreatedAt:       createdAt,
+				CreatedAt:       formatAppRunTime(ver.Created),
 				ApplicationID:   applicationID,
 				ClusterID:       clusterID,
 				IsActive:        int32(ver.Version) == activeVersion,
 			})
 		}
-
-		if !resp.NextCursor.Set {
+		if next == nil {
 			break
 		}
-		cursor = resp.NextCursor
+		cursor = next
 	}
 
 	slog.Info("Successfully fetched AppRun Versions", slog.Int("count", len(allVersions)))
@@ -767,72 +697,34 @@ func (c *SakuraClient) GetAppRunLBDetail(ctx context.Context, clusterID, asgID, 
 		return nil, err
 	}
 
-	parsedCluster, err := uuid.Parse(clusterID)
+	cid, err := parseClusterID(clusterID)
 	if err != nil {
-		return nil, fmt.Errorf("invalid cluster ID: %w", err)
+		return nil, err
 	}
-	parsedASG, err := uuid.Parse(asgID)
+	aid, err := parseASGID(asgID)
 	if err != nil {
-		return nil, fmt.Errorf("invalid ASG ID: %w", err)
+		return nil, err
 	}
 	parsedLB, err := uuid.Parse(lbID)
 	if err != nil {
 		return nil, fmt.Errorf("invalid LB ID: %w", err)
 	}
 
-	params := apprun.GetLoadBalancerParams{
-		ClusterID:          apprun.ClusterID(parsedCluster),
-		AutoScalingGroupID: apprun.AutoScalingGroupID(parsedASG),
-		LoadBalancerID:     apprun.LoadBalancerID(parsedLB),
-	}
-
-	resp, err := client.GetLoadBalancer(ctx, params)
+	lb, err := apprun.NewLoadBalancerOp(client, cid, aid).Read(ctx, v1.LoadBalancerID(parsedLB))
 	if err != nil {
 		slog.Error("Failed to fetch AppRun LB detail", slog.String("lbID", lbID), slog.Any("error", err))
 		return nil, err
 	}
 
-	lb := resp.LoadBalancer
-
-	createdAt := ""
-	if lb.Created > 0 {
-		createdAt = time.Unix(int64(lb.Created), 0).Format("2006-01-02 15:04:05")
-	}
-
-	// Convert name servers
-	nameServers := make([]string, len(lb.NameServers))
-	for i, ns := range lb.NameServers {
-		nameServers[i] = string(ns)
-	}
-
-	// Convert interfaces
 	interfaces := make([]AppRunLBInterface, len(lb.Interfaces))
 	for i, iface := range lb.Interfaces {
-		ipPool := make([]string, len(iface.IpPool))
-		for j, ip := range iface.IpPool {
-			ipPool[j] = fmt.Sprintf("%s-%s", string(ip.Start), string(ip.End))
-		}
-
-		vip := ""
-		if iface.Vip.Set {
-			vip = iface.Vip.Value
-		}
-		gw := ""
-		if iface.DefaultGateway.Set {
-			gw = iface.DefaultGateway.Value
-		}
-		netmask := int16(0)
-		if iface.NetmaskLen.Set {
-			netmask = iface.NetmaskLen.Value
-		}
-
 		interfaces[i] = AppRunLBInterface{
 			Index:          iface.InterfaceIndex,
 			Upstream:       iface.Upstream,
-			VIP:            vip,
-			DefaultGateway: gw,
-			NetmaskLen:     netmask,
-			IPPool:         ipPool,
+			VIP:            derefOr(iface.Vip, ""),
+			DefaultGateway: derefOr(iface.DefaultGateway, ""),
+			NetmaskLen:     derefOr(iface.NetmaskLen, 0),
+			IPPool:         ipRanges(iface.IpPool),
 		}
 	}
 
@@ -841,11 +733,11 @@ func (c *SakuraClient) GetAppRunLBDetail(ctx context.Context, clusterID, asgID, 
 			ID:           uuid.UUID(lb.LoadBalancerID).String(),
 			Name:         lb.Name,
 			ServiceClass: lb.ServiceClassPath,
-			CreatedAt:    createdAt,
+			CreatedAt:    formatAppRunTime(lb.Created),
 			ClusterID:    clusterID,
 			ASGID:        asgID,
 		},
-		NameServers: nameServers,
+		NameServers: ipv4Strings(lb.NameServers),
 		Interfaces:  interfaces,
 		Deleting:    lb.Deleting,
 	}

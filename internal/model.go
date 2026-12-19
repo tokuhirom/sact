@@ -365,15 +365,15 @@ func (d resourceDelegate) Render(w io.Writer, m list.Model, index int, item list
 	} else if arc, ok := item.(AppRunCluster); ok {
 		// Handle AppRunCluster
 		if index == m.Index() {
-			str = selectedItemStyle.Render(fmt.Sprintf("> %-40s %-36s %d ASG",
+			str = selectedItemStyle.Render(fmt.Sprintf("> %-40s %-36s %s",
 				arc.Name,
 				arc.ID,
-				arc.ASGCount))
+				arc.CreatedAt))
 		} else {
-			str = itemStyle.Render(fmt.Sprintf("  %-40s %-36s %d ASG",
+			str = itemStyle.Render(fmt.Sprintf("  %-40s %-36s %s",
 				arc.Name,
 				arc.ID,
-				arc.ASGCount))
+				arc.CreatedAt))
 		}
 	} else if asg, ok := item.(AppRunASG); ok {
 		// Handle AppRunASG
@@ -1571,7 +1571,7 @@ func (m model) getTableHeader() string {
 	case ResourceTypeAppRunDedicated:
 		switch m.appRunDrilldownLevel {
 		case 0:
-			return fmt.Sprintf("  %-40s %-36s %s", "Name", "ID", "ASG")
+			return fmt.Sprintf("  %-40s %-36s %s", "Name", "ID", "Created")
 		case 1:
 			return "  [ASG] + [Applications]"
 		case 2:
