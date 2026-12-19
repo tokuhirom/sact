@@ -1,5 +1,29 @@
 # Changelog
 
+## [v0.0.14](https://github.com/tokuhirom/sact/compare/v0.0.13...v0.0.14) - 2026-12-19
+- Bump golang.org/x/crypto from 0.46.0 to 0.52.0 by @dependabot[bot] in https://github.com/tokuhirom/sact/pull/50
+- Bump go.opentelemetry.io/otel from 1.39.0 to 1.41.0 by @dependabot[bot] in https://github.com/tokuhirom/sact/pull/48
+- build(deps): bump go.opentelemetry.io/otel/trace from 1.41.0 to 1.47.0 by @dependabot[bot] in https://github.com/tokuhirom/sact/pull/51
+- build(deps): bump golang.org/x/net from 0.54.0 to 0.55.0 by @tokuhirom in https://github.com/tokuhirom/sact/pull/52
+- Document ContainerRegistry image listing limitation by @tokuhirom in https://github.com/tokuhirom/sact/pull/34
+- Migrate to usacloud profile system for configuration by @tokuhirom in https://github.com/tokuhirom/sact/pull/45
+- Dependabot を設定 by @tokuhirom in https://github.com/tokuhirom/sact/pull/53
+- Add screenshot generator and show screenshots in README by @tokuhirom in https://github.com/tokuhirom/sact/pull/65
+- tagpr を GitHub App なしで動かす by @tokuhirom in https://github.com/tokuhirom/sact/pull/56
+- build(deps): bump golang.org/x/image from 0.0.0-20220302094943-723b81ca9867 to 0.41.0 by @dependabot[bot] in https://github.com/tokuhirom/sact/pull/66
+- build(deps): bump github.com/charmbracelet/lipgloss from 1.1.0 to 1.1.1 by @dependabot[bot] in https://github.com/tokuhirom/sact/pull/63
+- build(deps): bump github.com/sacloud/api-client-go from 0.3.4 to 0.3.6 by @dependabot[bot] in https://github.com/tokuhirom/sact/pull/62
+- build(deps): bump actions/setup-go from 5.6.0 to 7.1.0 by @dependabot[bot] in https://github.com/tokuhirom/sact/pull/60
+- build(deps): bump goreleaser/goreleaser-action from 6.4.0 to 7.3.0 by @dependabot[bot] in https://github.com/tokuhirom/sact/pull/59
+- build(deps): bump docker/setup-buildx-action from 3.12.0 to 4.4.1 by @dependabot[bot] in https://github.com/tokuhirom/sact/pull/55
+- build(deps): bump docker/login-action from 3.6.0 to 4.8.0 by @dependabot[bot] in https://github.com/tokuhirom/sact/pull/54
+- Bump monitoring-suite-api-go to 0.2.3 and adapt to API changes by @tokuhirom in https://github.com/tokuhirom/sact/pull/68
+- build(deps): bump go.opentelemetry.io/otel/metric from 1.47.0 to 1.48.0 by @dependabot[bot] in https://github.com/tokuhirom/sact/pull/58
+- Run tests in CI and test Monitoring Suite against sakumock by @tokuhirom in https://github.com/tokuhirom/sact/pull/69
+- build(deps): bump github.com/ogen-go/ogen from 1.25.0 to 1.27.0 by @dependabot[bot] in https://github.com/tokuhirom/sact/pull/61
+- Use sacloud-sdk-go for AppRun Dedicated instead of a self-generated client by @tokuhirom in https://github.com/tokuhirom/sact/pull/70
+- Line up list rows with the table header by @tokuhirom in https://github.com/tokuhirom/sact/pull/72
+
 ## [v0.0.13](https://github.com/tokuhirom/sact/compare/v0.0.12...v0.0.13) - 2026-03-10
 - Add cross-reference to sakpilot in README by @tokuhirom in https://github.com/tokuhirom/sact/pull/46
 
