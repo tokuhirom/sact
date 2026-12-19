@@ -1,5 +1,13 @@
 name: tagpr
 
+# GitHub App は使わず、GITHUB_TOKEN だけで動かす。GITHUB_TOKEN で作ったイベントは
+# 他のワークフローを発火しないので、その 2 か所をここで補う。
+#   - リリース PR では pull_request が発火しないので、ci.yml を workflow_dispatch で起動する
+#   - タグの push でも release.yml が発火しないので、workflow_call で呼ぶ
+#
+# Settings > Actions > General の
+# "Allow GitHub Actions to create and approve pull requests" を有効にしておくこと。
+
 on:
   push:
     branches:
@@ -8,21 +16,32 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: write
+  packages: write
 
 jobs:
   tagpr:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tagpr.outputs.tag }}
     steps:
-      - uses: actions/create-github-app-token@d72941d797fd3113feb6b93fd0dec494b13a2547 # v1.12.0
-        id: app-token
-        with:
-          app-id: ${{ vars.TAGPR_APP_ID }}
-          private-key: ${{ secrets.TAGPR_APP_PRIVATE_KEY }}
-
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-        with:
-          token: ${{ steps.app-token.outputs.token }}
 
       - uses: Songmu/tagpr@0a9ef64ad975dce30c6fb2547f9e1ac89b5f1f76 # v1.11.0
+        id: tagpr
         env:
-          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run CI on the release pull request
+        if: steps.tagpr.outputs.pull_request != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_REF: ${{ fromJSON(steps.tagpr.outputs.pull_request).head.ref }}
+        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$HEAD_REF"
+
+  release:
+    needs: tagpr
+    if: needs.tagpr.outputs.tag != ''
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.tagpr.outputs.tag }}

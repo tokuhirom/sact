@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # tagpr が GITHUB_TOKEN で作ったリリース PR 向けに tagpr.yml から起動する
+  workflow_dispatch:
 
 jobs:
   build:
