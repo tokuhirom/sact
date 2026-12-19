@@ -451,7 +451,7 @@ func (d resourceDelegate) Render(w io.Writer, m list.Model, index int, item list
 		// Handle MonitoringLogStorage
 		name := getOptString(ls.Name)
 		resourceID := getNilInt64AsString(ls.ResourceID)
-		expireDay := ls.ExpireDay.Or(0)
+		expireDay := ls.ExpireDay
 		routings := ls.Usage.LogRoutings
 		if index == m.Index() {
 			str = selectedItemStyle.Render(fmt.Sprintf("> %-40s %10s  %3d days  %d routings",

@@ -1206,7 +1206,7 @@ func renderMonitoringLogStorageDetail(detail *MonitoringLogStorageDetail) string
 		b.WriteString(fmt.Sprintf("Description: %s\n", desc))
 	}
 
-	b.WriteString(fmt.Sprintf("Expire Days: %d\n", detail.ExpireDay.Or(0)))
+	b.WriteString(fmt.Sprintf("Expire Days: %d\n", detail.ExpireDay))
 
 	if detail.IsSystem {
 		b.WriteString("System:      Yes\n")
