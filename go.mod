@@ -12,7 +12,7 @@ require (
 	github.com/muesli/termenv v0.16.0
 	github.com/ogen-go/ogen v1.18.0
 	github.com/pavelpatrin/go-ansi-to-image v0.0.0-20220322093528-7a32ac9e149c
-	github.com/sacloud/api-client-go v0.3.4
+	github.com/sacloud/api-client-go v0.3.6
 	github.com/sacloud/iaas-api-go v1.24.1
 	github.com/sacloud/monitoring-suite-api-go v0.1.1
 	github.com/stretchr/testify v1.12.1
