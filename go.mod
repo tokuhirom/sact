@@ -11,7 +11,7 @@ require (
 	github.com/pavelpatrin/go-ansi-to-image v0.0.0-20220322093528-7a32ac9e149c
 	github.com/sacloud/iaas-api-go v1.24.1
 	github.com/sacloud/monitoring-suite-api-go v0.2.3
-	github.com/sacloud/saclient-go v0.3.4
+	github.com/sacloud/saclient-go v0.4.1
 	github.com/sacloud/sacloud-sdk-go v0.10.0
 	github.com/sacloud/sakumock v0.17.0
 	github.com/stretchr/testify v1.12.1
@@ -65,7 +65,7 @@ require (
 	github.com/rivo/uniseg v0.4.7 // indirect
 	github.com/sacloud/api-client-go v0.3.6 // indirect
 	github.com/sacloud/go-http v0.1.9 // indirect
-	github.com/sacloud/packages-go v0.0.12 // indirect
+	github.com/sacloud/packages-go v0.1.0 // indirect
 	github.com/sahilm/fuzzy v0.1.1 // indirect
 	github.com/segmentio/asm v1.2.1 // indirect
 	github.com/shopspring/decimal v1.6.0 // indirect
