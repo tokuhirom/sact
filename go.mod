@@ -9,7 +9,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/muesli/termenv v0.16.0
 	github.com/pavelpatrin/go-ansi-to-image v0.0.0-20220322093528-7a32ac9e149c
-	github.com/sacloud/iaas-api-go v1.24.1
+	github.com/sacloud/iaas-api-go v1.29.3
 	github.com/sacloud/monitoring-suite-api-go v0.2.3
 	github.com/sacloud/saclient-go v0.4.1
 	github.com/sacloud/sacloud-sdk-go v0.10.0
