@@ -1,5 +1,16 @@
 # Changelog
 
+## [v0.0.15](https://github.com/tokuhirom/sact/compare/v0.0.14...v0.0.15) - 2026-12-29
+
+- Immutable Releases に対応したリリース手順に変更する by @tokuhirom in https://github.com/tokuhirom/sact/pull/74
+- build(deps): bump github.com/charmbracelet/bubbletea from 1.3.10 to 1.3.11 by @dependabot[bot] in https://github.com/tokuhirom/sact/pull/76
+- build(deps): bump actions/checkout from 4.3.1 to 7.0.1 by @dependabot[bot] in https://github.com/tokuhirom/sact/pull/78
+- build(deps): bump github.com/sacloud/saclient-go from 0.3.4 to 0.4.1 by @dependabot[bot] in https://github.com/tokuhirom/sact/pull/79
+- build(deps): bump Songmu/tagpr from 1.11.0 to 1.22.1 by @dependabot[bot] in https://github.com/tokuhirom/sact/pull/80
+- build(deps): bump docker/setup-qemu-action from 3.7.0 to 4.4.0 by @dependabot[bot] in https://github.com/tokuhirom/sact/pull/81
+- build(deps): bump github.com/charmbracelet/bubbles from 0.21.0 to 1.0.1 by @dependabot[bot] in https://github.com/tokuhirom/sact/pull/77
+- build(deps): bump github.com/sacloud/iaas-api-go from 1.24.1 to 1.29.3 by @dependabot[bot] in https://github.com/tokuhirom/sact/pull/82
+
 ## [v0.0.14](https://github.com/tokuhirom/sact/compare/v0.0.13...v0.0.14) - 2026-12-19
 - Bump golang.org/x/crypto from 0.46.0 to 0.52.0 by @dependabot[bot] in https://github.com/tokuhirom/sact/pull/50
 - Bump go.opentelemetry.io/otel from 1.39.0 to 1.41.0 by @dependabot[bot] in https://github.com/tokuhirom/sact/pull/48
